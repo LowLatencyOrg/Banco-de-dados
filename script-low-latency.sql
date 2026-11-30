@@ -525,3 +525,97 @@ ORDER BY s.hostname, c.nome, m.descricao;
 
 -- select para vizualizar o delete de servidor
 SELECT * FROM servidor;
+
+-- Deixa as buscas por servidor/componente/métrica/tempo rápidas
+CREATE INDEX idx_leitura_busca
+    ON leitura (fk_servidor, fk_componente, fk_metrica, dia_hora);
+    
+-- o "normal" de cada servidor + componente + métrica
+    CREATE OR REPLACE VIEW vw_baseline AS
+SELECT
+    fk_servidor,
+    fk_componente,
+    fk_metrica,
+    AVG(valor)         AS media,
+    STDDEV_SAMP(valor) AS desvio,
+    COUNT(*)           AS qtd_leituras
+FROM leitura
+WHERE dia_hora >= NOW() - INTERVAL 7 DAY
+  AND dia_hora <  NOW() - INTERVAL 10 MINUTE
+  AND (fk_componente, fk_metrica) IN ((1,1), (2,1), (2,4), (3,5))
+GROUP BY fk_servidor, fk_componente, fk_metrica;
+
+-- Situação atual
+CREATE OR REPLACE VIEW vw_situacao_atual AS
+WITH ultima AS (
+    SELECT l.*,
+           ROW_NUMBER() OVER (
+               PARTITION BY fk_servidor, fk_componente, fk_metrica
+               ORDER BY dia_hora DESC, id_leitura DESC
+           ) AS rn
+    FROM leitura l
+    WHERE (fk_componente, fk_metrica) IN ((1,1), (2,1), (2,4), (3,5))
+      AND dia_hora >= NOW() - INTERVAL 1 HOUR
+)
+
+SELECT
+    s.id_servidor,
+    s.hostname,
+    c.nome             AS componente,
+    m.descricao        AS metrica,
+    u.fk_componente,
+    u.fk_metrica,
+    u.valor            AS valor_atual,
+    ROUND(b.media, 2)  AS media,
+    ROUND(b.desvio, 2) AS desvio,
+    ROUND((u.valor - b.media) / NULLIF(b.desvio, 0), 2) AS z_score,
+    u.dia_hora
+FROM ultima u
+JOIN vw_baseline b
+  ON b.fk_servidor   = u.fk_servidor
+ AND b.fk_componente = u.fk_componente
+ AND b.fk_metrica    = u.fk_metrica
+JOIN servidor   s ON s.id_servidor   = u.fk_servidor
+JOIN componente c ON c.id_componente = u.fk_componente
+JOIN metrica    m ON m.id_metrica    = u.fk_metrica
+WHERE u.rn = 1;
+
+SELECT * FROM vw_baseline;
+ SELECT * FROM vw_situacao_atual;
+ 
+SET SESSION cte_max_recursion_depth = 10000;
+
+INSERT INTO leitura
+    (fk_servidor, fk_componente, fk_metrica, valor, fk_unidade_medida, dia_hora, fk_alerta)
+WITH RECURSIVE tempo (n) AS (
+    SELECT 0
+    UNION ALL
+    SELECT n + 1 FROM tempo WHERE n < 3599
+),
+metricas (fk_componente, fk_metrica, padrao, variacao, fk_unidade) AS (
+    SELECT 1, 1, 30, 8, 1 UNION ALL   -- CPU
+    SELECT 2, 1, 60, 4, 1 UNION ALL   -- RAM
+    SELECT 2, 4,  5, 1, 1 UNION ALL   -- Swap
+    SELECT 3, 5, 10, 5, 3             -- IOPS
+),
+base AS (
+    SELECT s.id_servidor, m.fk_componente, m.fk_metrica, m.variacao, m.fk_unidade,
+        COALESCE((
+            SELECT AVG(l.valor) FROM leitura l
+            WHERE l.fk_servidor = s.id_servidor
+              AND l.fk_componente = m.fk_componente
+              AND l.fk_metrica = m.fk_metrica
+              AND l.dia_hora >= NOW() - INTERVAL 1 HOUR
+        ), m.padrao) AS media
+    FROM servidor s
+    CROSS JOIN metricas m
+    WHERE s.fk_status = 1
+)
+SELECT b.id_servidor, b.fk_componente, b.fk_metrica,
+    ROUND(LEAST(IF(b.fk_unidade = 1, 100, 999999),
+          GREATEST(0, b.media + (RAND() - 0.5) * 2 * b.variacao)), 2),
+    b.fk_unidade,
+    NOW() - INTERVAL 15 MINUTE - INTERVAL (t.n * 6) SECOND,
+    1
+FROM base b
+CROSS JOIN tempo t;
