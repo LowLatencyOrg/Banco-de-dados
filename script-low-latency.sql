@@ -651,3 +651,120 @@ SELECT *
 FROM historico_disponibilidade
 WHERE fk_servidor = 1
 ORDER BY id_evento DESC
+
+-- Views para a demonstracao do projeto lowLatency.
+-- Execute no banco existente. Nao recria o banco nem altera os dados.
+USE lowLatency;
+
+-- CRUD 1: usuario (inclusive inativos, para comprovar o soft delete).
+CREATE OR REPLACE VIEW vw_crud_usuario AS
+SELECT
+    u.id_usuario,
+    u.nome,
+    u.cpf,
+    u.email,
+    c.descricao AS cargo,
+    e.nome_fantasia AS empresa,
+    CASE WHEN u.ativo = TRUE THEN 'Ativo' ELSE 'Inativo' END AS status
+FROM usuario u
+JOIN cargo c ON c.id_cargo = u.fk_cargo
+JOIN empresa e ON e.id_empresa = u.fk_empresa;
+
+-- CRUD 2: servidor.
+CREATE OR REPLACE VIEW vw_crud_servidor AS
+SELECT
+    s.id_servidor,
+    s.hostname,
+    s.mac_adress AS mac_address,
+    so.nome AS sistema_operacional,
+    e.nome_fantasia AS empresa,
+    st.descricao AS status
+FROM servidor s
+JOIN sistema_operacional so ON so.id_sistema_operacional = s.fk_sistema_operacional
+JOIN empresa e ON e.id_empresa = s.fk_empresa
+JOIN status_servidor st ON st.id_status = s.fk_status;
+
+-- CRUD 3: configuracao de componente/metrica por servidor.
+-- Cada linha corresponde a um limite. O LEFT JOIN evidencia cadastros
+-- sem a associacao necessaria para a exclusao logica.
+CREATE OR REPLACE VIEW vw_crud_componente AS
+SELECT
+    l.id_limite,
+    s.hostname AS servidor,
+    c.nome AS componente,
+    m.descricao AS metrica,
+    a.descricao AS classificacao,
+    l.valor AS valor_limite,
+    CASE
+        WHEN scm.ativo IS NULL THEN 'Sem associacao'
+        WHEN scm.ativo = TRUE THEN 'Ativo'
+        ELSE 'Inativo'
+    END AS status
+FROM limite l
+JOIN servidor s ON s.id_servidor = l.fk_servidor
+JOIN componente c ON c.id_componente = l.fk_componente
+JOIN metrica m ON m.id_metrica = l.fk_metrica
+JOIN alerta a ON a.id_alerta = l.fk_alerta
+LEFT JOIN servidor_componente_metrica scm
+    ON scm.fk_servidor = l.fk_servidor
+    AND scm.fk_componente = l.fk_componente
+    AND scm.fk_metrica = l.fk_metrica;
+
+-- Persistencia Java: rede (componente 4 no script enviado).
+CREATE OR REPLACE VIEW vw_capturas_java AS
+SELECT
+    l.id_leitura,
+    s.hostname AS servidor,
+    c.nome AS componente,
+    m.descricao AS metrica,
+    l.valor,
+    u.descricao AS unidade_medida,
+    a.descricao AS alerta,
+    l.dia_hora
+FROM leitura l
+JOIN servidor s ON s.id_servidor = l.fk_servidor
+JOIN componente c ON c.id_componente = l.fk_componente
+JOIN metrica m ON m.id_metrica = l.fk_metrica
+JOIN unidade_medida u ON u.id_unidade = l.fk_unidade_medida
+JOIN alerta a ON a.id_alerta = l.fk_alerta
+WHERE l.fk_componente = 4;
+
+-- Persistencia Python: CPU (1), RAM (2), disco (3) e processos (5).
+-- O ranking de processos esta em outra tabela; aqui aparecem apenas leituras.
+CREATE OR REPLACE VIEW vw_capturas_python AS
+SELECT
+    l.id_leitura,
+    s.hostname AS servidor,
+    c.nome AS componente,
+    m.descricao AS metrica,
+    l.valor,
+    u.descricao AS unidade_medida,
+    a.descricao AS alerta,
+    l.dia_hora
+FROM leitura l
+JOIN servidor s ON s.id_servidor = l.fk_servidor
+JOIN componente c ON c.id_componente = l.fk_componente
+JOIN metrica m ON m.id_metrica = l.fk_metrica
+JOIN unidade_medida u ON u.id_unidade = l.fk_unidade_medida
+JOIN alerta a ON a.id_alerta = l.fk_alerta
+WHERE l.fk_componente IN (1, 2, 3, 5);
+
+-- CONSULTAS PARA O VIDEO (execute separadamente apos cada acao na web).
+SELECT * FROM vw_crud_usuario ORDER BY id_usuario DESC LIMIT 10;
+SELECT * FROM vw_crud_servidor ORDER BY id_servidor DESC LIMIT 10;
+
+-- Troque o hostname pelo servidor de teste, se necessario.
+SELECT * FROM vw_crud_componente
+WHERE servidor = 'matching-engine-01'
+ORDER BY id_limite DESC LIMIT 10;
+
+-- Execute cada SELECT duas vezes, com o agente em execucao.
+-- Ajuste o hostname conforme o servidor monitorado na EC2.
+SELECT * FROM vw_capturas_java
+WHERE servidor = 'matching-engine-01'
+ORDER BY id_leitura DESC LIMIT 8;
+
+SELECT * FROM vw_capturas_python
+WHERE servidor = 'matching-engine-01'
+ORDER BY id_leitura DESC LIMIT 16;
+
