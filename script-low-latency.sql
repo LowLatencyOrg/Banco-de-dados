@@ -267,6 +267,18 @@ CREATE TABLE servidor_componente_metrica (
         REFERENCES componente_metrica(fk_componente, fk_metrica)
 );
 
+CREATE TABLE historico_disponibilidade (
+    id_evento INT PRIMARY KEY AUTO_INCREMENT,
+    fk_servidor INT NOT NULL,
+    inicio_queda DATETIME NOT NULL,
+    fim_queda DATETIME NULL,
+    duracao_segundos INT NULL,
+
+    CONSTRAINT fk_historico_servidor
+        FOREIGN KEY (fk_servidor)
+        REFERENCES servidor(id_servidor)
+);
+
 INSERT INTO empresa (razao_social, nome_fantasia, apelido, cnpj) 
 VALUES ('B3 S.A. - Brasil, Bolsa, Balcao', 'B3', 'Bolsa BR', '09346601000125');
 
@@ -394,14 +406,6 @@ GRANT INSERT ON lowLatency.slack TO 'script_python'@'%';
 GRANT INSERT, UPDATE, DELETE ON lowLatency.ranking_processos TO 'script_python'@'%';
 
 FLUSH PRIVILEGES; 
-
-select * from servidor_componente;
-select * from empresa_componente;
-select * from componente_metrica;
-select * from limite;
-select * from servidor;
-select * from leitura;
-select * from ranking_processos;
 
 CREATE VIEW view_apresentacao AS
 SELECT 
@@ -635,17 +639,7 @@ SELECT b.id_servidor, b.fk_componente, b.fk_metrica,
 FROM base b
 CROSS JOIN tempo t;
 
-CREATE TABLE historico_disponibilidade (
-    id_evento INT PRIMARY KEY AUTO_INCREMENT,
-    fk_servidor INT NOT NULL,
-    inicio_queda DATETIME NOT NULL,
-    fim_queda DATETIME NULL,
-    duracao_segundos INT NULL,
 
-    CONSTRAINT fk_historico_servidor
-        FOREIGN KEY (fk_servidor)
-        REFERENCES servidor(id_servidor)
-);
 
 -- select para vizualizar a disponibilidade dos servidores 
 SELECT *
@@ -768,4 +762,12 @@ ORDER BY id_leitura DESC LIMIT 8;
 SELECT * FROM vw_capturas_python
 WHERE servidor = 'matching-engine-01'
 ORDER BY id_leitura DESC LIMIT 16;
+
+SELECT
+    TABLE_NAME,
+    CONSTRAINT_NAME,
+    REFERENCED_TABLE_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = 'lowLatency'
+AND REFERENCED_TABLE_NAME = 'servidor';
 
