@@ -383,6 +383,7 @@ INSERT INTO limite (fk_servidor, fk_componente, fk_metrica, fk_alerta, valor) VA
 
 
 CREATE USER IF NOT EXISTS 'client_java'@'%' IDENTIFIED BY 'Sptech#2026';
+GRANT SELECT ON lowLatency.* TO 'client_java'@'%';
 GRANT INSERT ON lowLatency.leitura TO 'client_java'@'%';
 GRANT INSERT ON lowLatency.slack TO 'client_java'@'%';
 
@@ -650,7 +651,7 @@ CREATE TABLE historico_disponibilidade (
 SELECT *
 FROM historico_disponibilidade
 WHERE fk_servidor = 1
-ORDER BY id_evento DESC
+ORDER BY id_evento DESC;
 
 -- Views para a demonstracao do projeto lowLatency.
 -- Execute no banco existente. Nao recria o banco nem altera os dados.
