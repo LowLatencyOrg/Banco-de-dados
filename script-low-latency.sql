@@ -424,6 +424,24 @@ JOIN unidade_medida u
     ON l.fk_unidade_medida = u.id_unidade
 JOIN alerta a 
     ON l.fk_alerta = a.id_alerta;
+
+-- select para vizualizar edição de servidor 
+    
+SELECT
+    s.id_servidor,
+    s.hostname,
+    s.mac_adress,
+    so.nome AS sistema_operacional,
+    e.nome_fantasia AS empresa,
+    ss.descricao AS status
+FROM servidor AS s
+INNER JOIN sistema_operacional AS so
+    ON s.fk_sistema_operacional = so.id_sistema_operacional
+INNER JOIN empresa AS e
+    ON s.fk_empresa = e.id_empresa
+INNER JOIN status_servidor AS ss
+    ON s.fk_status = ss.id_status
+ORDER BY s.id_servidor;
     
     
 -- select para vizualizar edição de componente 
@@ -473,7 +491,6 @@ INNER JOIN status_servidor st
     ON s.fk_status = st.id_status;
     
 -- select para listar apenas os usuário ativos (soft delete)
-
 SELECT
     u.id_usuario,
     u.nome,
@@ -519,9 +536,6 @@ INNER JOIN componente c
 INNER JOIN metrica m
     ON m.id_metrica = scm.fk_metrica
 ORDER BY s.hostname, c.nome, m.descricao;
-
-
-
 
 -- select para vizualizar o delete de servidor
 SELECT * FROM servidor;
@@ -619,3 +633,21 @@ SELECT b.id_servidor, b.fk_componente, b.fk_metrica,
     1
 FROM base b
 CROSS JOIN tempo t;
+
+CREATE TABLE historico_disponibilidade (
+    id_evento INT PRIMARY KEY AUTO_INCREMENT,
+    fk_servidor INT NOT NULL,
+    inicio_queda DATETIME NOT NULL,
+    fim_queda DATETIME NULL,
+    duracao_segundos INT NULL,
+
+    CONSTRAINT fk_historico_servidor
+        FOREIGN KEY (fk_servidor)
+        REFERENCES servidor(id_servidor)
+);
+
+-- select para vizualizar a disponibilidade dos servidores 
+SELECT *
+FROM historico_disponibilidade
+WHERE fk_servidor = 1
+ORDER BY id_evento DESC
