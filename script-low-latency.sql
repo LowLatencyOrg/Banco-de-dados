@@ -410,10 +410,10 @@ INSERT INTO servidor (id_servidor, hostname, mac_adress, fk_sistema_operacional,
 VALUES (3, 'GW-ROTEAMENTO-FIX-03', '00:1B:44:11:3A:B7', 1, 1, 1)
 ON DUPLICATE KEY UPDATE hostname = VALUES(hostname);
 
-INSERT IGNORE INTO metrica (id_metrica, descricao, fk_componente) VALUES 
-(2, 'Interrupcoes SW (SoftIRQ)', 1),
-(12, 'Latencia Fila FIX', 4),
-(13, 'Slippage Estimado', 4);
+INSERT IGNORE INTO metrica (id_metrica, descricao) VALUES 
+(2, 'Interrupcoes SW (SoftIRQ)'),
+(12, 'Latencia Fila FIX'),
+(13, 'Slippage Estimado');
 
 -- Registra os limites de alerta/crítico para o Servidor 3
 INSERT IGNORE INTO limite (fk_servidor, fk_componente, fk_metrica, fk_alerta, valor) VALUES
@@ -642,7 +642,7 @@ JOIN metrica    m ON m.id_metrica    = u.fk_metrica
 WHERE u.rn = 1;
 
 SELECT * FROM vw_baseline;
- SELECT * FROM vw_situacao_atual;
+SELECT * FROM vw_situacao_atual;
  
 SET SESSION cte_max_recursion_depth = 10000;
 
@@ -668,9 +668,15 @@ base AS (
               AND l.fk_metrica = m.fk_metrica
               AND l.dia_hora >= NOW() - INTERVAL 1 HOUR
         ), m.padrao) AS media
-    FROM servidor s
-    CROSS JOIN metricas m
-    WHERE s.fk_status = 1
+		FROM servidor s
+			INNER JOIN servidor_componente sc
+				ON sc.fk_servidor = s.id_servidor
+			INNER JOIN metricas m
+				ON m.fk_componente = sc.fk_componente
+			INNER JOIN componente_metrica cm
+				ON cm.fk_componente = m.fk_componente
+					AND cm.fk_metrica = m.fk_metrica
+		WHERE s.fk_status = 1
 )
 SELECT b.id_servidor, b.fk_componente, b.fk_metrica,
     ROUND(LEAST(IF(b.fk_unidade = 1, 100, 999999),
