@@ -436,6 +436,17 @@ GRANT INSERT ON lowLatency.leitura TO 'script_python'@'%';
 GRANT INSERT ON lowLatency.slack TO 'script_python'@'%';
 GRANT INSERT, UPDATE, DELETE ON lowLatency.ranking_processos TO 'script_python'@'%';
 
+CREATE USER IF NOT EXISTS 'client_java_k'@'%' IDENTIFIED BY 'Sptech#2026';
+GRANT SELECT ON lowLatency.* TO 'client_java_k'@'%';
+GRANT INSERT ON lowLatency.leitura TO 'client_java_k'@'%';
+GRANT INSERT ON lowLatency.slack TO 'client_java_k'@'%';
+
+CREATE USER IF NOT EXISTS 'script_python_k'@'%' IDENTIFIED BY 'Sptech#2026';
+GRANT SELECT ON lowLatency.* TO 'script_python_k'@'%';
+GRANT INSERT ON lowLatency.leitura TO 'script_python_k'@'%';
+GRANT INSERT ON lowLatency.slack TO 'script_python_k'@'%';
+GRANT INSERT, UPDATE, DELETE ON lowLatency.ranking_processos TO 'script_python_k'@'%';
+
 FLUSH PRIVILEGES; 
 
 CREATE VIEW view_apresentacao AS
