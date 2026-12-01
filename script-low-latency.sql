@@ -279,6 +279,19 @@ CREATE TABLE historico_disponibilidade (
         REFERENCES servidor(id_servidor)
 );
 
+CREATE TABLE IF NOT EXISTS leitura_gateway (
+    id_leitura INT PRIMARY KEY AUTO_INCREMENT,
+    fk_servidor INT NOT NULL DEFAULT 3,
+    soft_irq_pct DECIMAL(5,2) NOT NULL,          
+    latencia_fila_ms DECIMAL(6,3) NOT NULL,      
+    slippage_estimado_rs DECIMAL(7,4) NOT NULL,  
+    fk_alerta INT NOT NULL DEFAULT 1,           
+    dia_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
+    
+    CONSTRAINT fk_leitura_gw_servidor 
+        FOREIGN KEY (fk_servidor) REFERENCES servidor(id_servidor)
+);
+
 INSERT INTO empresa (razao_social, nome_fantasia, apelido, cnpj) 
 VALUES ('B3 S.A. - Brasil, Bolsa, Balcao', 'B3', 'Bolsa BR', '09346601000125');
 
@@ -393,6 +406,24 @@ INSERT INTO limite (fk_servidor, fk_componente, fk_metrica, fk_alerta, valor) VA
 (1, 5, 11, 2, 10),
 (1, 5, 11, 3, 50);
 
+INSERT INTO servidor (id_servidor, hostname, mac_adress, fk_sistema_operacional, fk_empresa, fk_status) 
+VALUES (3, 'GW-ROTEAMENTO-FIX-03', '00:1B:44:11:3A:B7', 1, 1, 1)
+ON DUPLICATE KEY UPDATE hostname = VALUES(hostname);
+
+INSERT IGNORE INTO metrica (id_metrica, descricao, fk_componente) VALUES 
+(2, 'Interrupcoes SW (SoftIRQ)', 1),
+(12, 'Latencia Fila FIX', 4),
+(13, 'Slippage Estimado', 4);
+
+-- Registra os limites de alerta/crítico para o Servidor 3
+INSERT IGNORE INTO limite (fk_servidor, fk_componente, fk_metrica, fk_alerta, valor) VALUES
+(3, 1, 2, 2, 30.0),   
+(3, 1, 2, 3, 60.0),   
+(3, 4, 12, 2, 0.50),
+(3, 4, 12, 3, 1.20),  
+(3, 4, 13, 2, 0.01),  
+(3, 4, 13, 3, 0.04);
+
 
 CREATE USER IF NOT EXISTS 'client_java'@'%' IDENTIFIED BY 'Sptech#2026';
 GRANT SELECT ON lowLatency.* TO 'client_java'@'%';
@@ -404,17 +435,6 @@ GRANT SELECT ON lowLatency.* TO 'script_python'@'%';
 GRANT INSERT ON lowLatency.leitura TO 'script_python'@'%';
 GRANT INSERT ON lowLatency.slack TO 'script_python'@'%';
 GRANT INSERT, UPDATE, DELETE ON lowLatency.ranking_processos TO 'script_python'@'%';
-
-CREATE USER IF NOT EXISTS 'script_python_k'@'%' IDENTIFIED BY 'Sptech#2026';
-GRANT SELECT ON lowLatency.* TO 'script_pythonk'@'%';
-GRANT INSERT ON lowLatency.leitura TO 'script_pythonk'@'%';
-GRANT INSERT ON lowLatency.slack TO 'script_pythonk'@'%';
-GRANT INSERT, UPDATE, DELETE ON lowLatency.ranking_processos TO 'script_pythonk'@'%';
-
-CREATE USER IF NOT EXISTS 'client_javak'@'%' IDENTIFIED BY 'Sptech#2026';
-GRANT SELECT ON lowLatency.* TO 'client_javak'@'%';
-GRANT INSERT ON lowLatency.leitura TO 'client_javak'@'%';
-GRANT INSERT ON lowLatency.slack TO 'client_javak'@'%';
 
 FLUSH PRIVILEGES; 
 
@@ -781,4 +801,3 @@ SELECT
 FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA = 'lowLatency'
 AND REFERENCED_TABLE_NAME = 'servidor';
-
