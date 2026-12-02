@@ -278,18 +278,24 @@ CREATE TABLE historico_disponibilidade (
         FOREIGN KEY (fk_servidor)
         REFERENCES servidor(id_servidor)
 );
-
+-- Dash jonas
 CREATE TABLE IF NOT EXISTS leitura_gateway (
     id_leitura INT PRIMARY KEY AUTO_INCREMENT,
     fk_servidor INT NOT NULL DEFAULT 3,
     soft_irq_pct DECIMAL(5,2) NOT NULL,          
     latencia_fila_ms DECIMAL(6,3) NOT NULL,      
-    slippage_estimado_rs DECIMAL(7,4) NOT NULL,  
+    slippage_estimado_rs DECIMAL(7,4) NOT NULL,
+    throughput_msgs INT NOT NULL DEFAULT 0,
+    ordens_rejeitadas INT NOT NULL DEFAULT 0,
+    p95_latencia_ms DECIMAL(6,3) NULL,
+    p99_latencia_ms DECIMAL(6,3) NULL,
     fk_alerta INT NOT NULL DEFAULT 1,           
     dia_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
     
     CONSTRAINT fk_leitura_gw_servidor 
-        FOREIGN KEY (fk_servidor) REFERENCES servidor(id_servidor)
+        FOREIGN KEY (fk_servidor) REFERENCES servidor(id_servidor),
+    CONSTRAINT fk_leitura_gw_alerta
+        FOREIGN KEY (fk_alerta) REFERENCES alerta(id_alerta)
 );
 
 INSERT INTO empresa (razao_social, nome_fantasia, apelido, cnpj) 
@@ -406,23 +412,43 @@ INSERT INTO limite (fk_servidor, fk_componente, fk_metrica, fk_alerta, valor) VA
 (1, 5, 11, 2, 10),
 (1, 5, 11, 3, 50);
 
+--Dash jonas
 INSERT INTO servidor (id_servidor, hostname, mac_adress, fk_sistema_operacional, fk_empresa, fk_status) 
 VALUES (3, 'GW-ROTEAMENTO-FIX-03', '00:1B:44:11:3A:B7', 1, 1, 1)
 ON DUPLICATE KEY UPDATE hostname = VALUES(hostname);
 
+-- --- Dash jonas
+INSERT IGNORE INTO servidor_componente (fk_servidor, fk_componente) VALUES 
+(3, 1),
+(3, 4);
+
+-- Dash jonas
 INSERT IGNORE INTO metrica (id_metrica, descricao) VALUES 
 (2, 'Interrupcoes SW (SoftIRQ)'),
 (12, 'Latencia Fila FIX'),
-(13, 'Slippage Estimado');
+(13, 'Slippage Estimado'),
+(14, 'Throughput Mensagens'),
+(15, 'Ordens Rejeitadas');
 
--- Registra os limites de alerta/crítico para o Servidor 3
+INSERT IGNORE INTO componente_metrica (fk_componente, fk_metrica) VALUES 
+(1, 2),
+(4, 12),  
+(4, 13),  
+(4, 14),  
+(4, 15);  
+
+-- Registra os limites de alerta/crítico para o Servidor 3 - dash jonas
 INSERT IGNORE INTO limite (fk_servidor, fk_componente, fk_metrica, fk_alerta, valor) VALUES
 (3, 1, 2, 2, 30.0),   
 (3, 1, 2, 3, 60.0),   
 (3, 4, 12, 2, 0.50),
 (3, 4, 12, 3, 1.20),  
 (3, 4, 13, 2, 0.01),  
-(3, 4, 13, 3, 0.04);
+(3, 4, 13, 3, 0.04),
+(3, 4, 14, 2, 10000.0),
+(3, 4, 14, 3, 20000.0),
+(3, 4, 15, 2, 0.0),
+(3, 4, 15, 3, 1.0);
 
 
 CREATE USER IF NOT EXISTS 'client_java'@'%' IDENTIFIED BY 'Sptech#2026';
@@ -446,6 +472,19 @@ GRANT SELECT ON lowLatency.* TO 'script_python_k'@'%';
 GRANT INSERT ON lowLatency.leitura TO 'script_python_k'@'%';
 GRANT INSERT ON lowLatency.slack TO 'script_python_k'@'%';
 GRANT INSERT, UPDATE, DELETE ON lowLatency.ranking_processos TO 'script_python_k'@'%';
+
+CREATE USER IF NOT EXISTS 'client_java_j'@'%' IDENTIFIED BY 'Sptech#2026';
+GRANT SELECT ON lowLatency.* TO 'client_java_j'@'%';
+GRANT INSERT ON lowLatency.leitura TO 'client_java_j'@'%';
+GRANT ALL PRIVILEGES ON lowLatency.leitura_gateway TO 'client_java_j'@'%';
+GRANT INSERT ON lowLatency.slack TO 'client_java_j'@'%';
+
+-- --- Dash jonas
+CREATE USER IF NOT EXISTS 'script_python_j'@'%' IDENTIFIED BY 'Sptech#2026';
+GRANT SELECT ON lowLatency.* TO 'script_python_j'@'%';
+GRANT INSERT ON lowLatency.leitura TO 'script_python_j'@'%';
+GRANT ALL PRIVILEGES ON lowLatency.leitura_gateway TO 'script_python_j'@'%';
+GRANT INSERT ON lowLatency.slack TO 'script_python_j'@'%';
 
 FLUSH PRIVILEGES; 
 
