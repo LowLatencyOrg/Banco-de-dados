@@ -497,6 +497,13 @@ GRANT INSERT ON lowLatency.leitura TO 'script_python_j'@'%';
 GRANT ALL PRIVILEGES ON lowLatency.leitura_gateway TO 'script_python_j'@'%';
 GRANT INSERT ON lowLatency.slack TO 'script_python_j'@'%';
 
+-- Marcela Dash de disponibilidade (monitoramento de quedas + relatório Slack)
+CREATE USER IF NOT EXISTS 'script_python_m'@'%' IDENTIFIED BY 'Sptech#2026';
+GRANT SELECT ON lowLatency.servidor TO 'script_python_m'@'%';
+GRANT SELECT, INSERT, UPDATE ON lowLatency.historico_disponibilidade TO 'script_python_m'@'%';
+
+FLUSH PRIVILEGES;
+
 FLUSH PRIVILEGES; 
 
 CREATE VIEW view_apresentacao AS
