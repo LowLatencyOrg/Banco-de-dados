@@ -278,6 +278,7 @@ CREATE TABLE historico_disponibilidade (
         FOREIGN KEY (fk_servidor)
         REFERENCES servidor(id_servidor)
 );
+
 -- Dash jonas
 CREATE TABLE IF NOT EXISTS leitura_gateway (
     id_leitura INT PRIMARY KEY AUTO_INCREMENT,
@@ -412,7 +413,7 @@ INSERT INTO limite (fk_servidor, fk_componente, fk_metrica, fk_alerta, valor) VA
 (1, 5, 11, 2, 10),
 (1, 5, 11, 3, 50);
 
---Dash jonas
+-- Dash jonas
 INSERT INTO servidor (id_servidor, hostname, mac_adress, fk_sistema_operacional, fk_empresa, fk_status) 
 VALUES (3, 'GW-ROTEAMENTO-FIX-03', '00:1B:44:11:3A:B7', 1, 1, 1)
 ON DUPLICATE KEY UPDATE hostname = VALUES(hostname);
@@ -472,6 +473,16 @@ GRANT SELECT ON lowLatency.* TO 'script_python_k'@'%';
 GRANT INSERT ON lowLatency.leitura TO 'script_python_k'@'%';
 GRANT INSERT ON lowLatency.slack TO 'script_python_k'@'%';
 GRANT INSERT, UPDATE, DELETE ON lowLatency.ranking_processos TO 'script_python_k'@'%';
+
+CREATE USER IF NOT EXISTS 'script_python_ka'@'%' IDENTIFIED BY 'Sptech#2026';
+GRANT SELECT ON lowLatency.servidor TO 'script_python_ka'@'%';
+GRANT SELECT ON lowLatency.empresa TO 'script_python_ka'@'%';
+GRANT SELECT ON lowLatency.servidor_componente_metrica TO 'script_python_ka'@'%';
+GRANT SELECT ON lowLatency.componente TO 'script_python_ka'@'%';
+GRANT SELECT ON lowLatency.metrica TO 'script_python_ka'@'%';
+GRANT SELECT ON lowLatency.leitura TO 'script_python_ka'@'%';
+GRANT SELECT ON lowLatency.unidade_medida TO 'script_python_ka'@'%';
+GRANT SELECT ON lowLatency.alerta TO 'script_python_ka'@'%';
 
 CREATE USER IF NOT EXISTS 'client_java_j'@'%' IDENTIFIED BY 'Sptech#2026';
 GRANT SELECT ON lowLatency.* TO 'client_java_j'@'%';
