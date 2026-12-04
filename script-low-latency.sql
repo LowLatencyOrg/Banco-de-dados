@@ -299,25 +299,6 @@ CREATE TABLE IF NOT EXISTS leitura_gateway (
         FOREIGN KEY (fk_alerta) REFERENCES alerta(id_alerta)
 );
 
--- =========================================================
--- SEGUNDA PASSADA (30/11/2026): poucas quedas, curtas
--- Total: 8 minutos (480s)
--- =========================================================
-INSERT INTO historico_disponibilidade (fk_servidor, inicio_queda, fim_queda, duracao_segundos) VALUES
-(1, '2026-11-30 08:15:00', '2026-11-30 08:20:00', 500),  
-(2, '2026-11-30 14:00:00', '2026-11-30 14:03:00', 600),  
-(3, '2026-11-30 14:00:00', '2026-11-30 14:03:00', 700);  
-
--- =========================================================
--- SEGUNDA DA APRESENTAÇÃO (07/12/2026): quedas longas
--- Total: 5h30 (19800s), todas de madrugada/manhã
--- para já terem terminado quando você apresentar
--- =========================================================
-INSERT INTO historico_disponibilidade (fk_servidor, inicio_queda, fim_queda, duracao_segundos) VALUES
-(3, '2026-12-07 01:00:00', '2026-12-07 02:30:00', 1000),  
-(1, '2026-12-07 02:00:00', '2026-12-07 04:00:00', 1000),  
-(2, '2026-12-07 03:30:00', '2026-12-07 05:30:00', 1000); 
-
 
 INSERT INTO empresa (razao_social, nome_fantasia, apelido, cnpj) 
 VALUES ('B3 S.A. - Brasil, Bolsa, Balcao', 'B3', 'Bolsa BR', '09346601000125');
@@ -470,6 +451,25 @@ INSERT IGNORE INTO limite (fk_servidor, fk_componente, fk_metrica, fk_alerta, va
 (3, 4, 14, 3, 20000.0),
 (3, 4, 15, 2, 0.0),
 (3, 4, 15, 3, 1.0);
+
+-- =========================================================
+-- SEGUNDA PASSADA (30/11/2026): poucas quedas, curtas
+-- Total: 8 minutos (480s)
+-- =========================================================
+INSERT INTO historico_disponibilidade (fk_servidor, inicio_queda, fim_queda, duracao_segundos) VALUES
+(1, '2026-11-30 08:15:00', '2026-11-30 08:20:00', 500),  
+(2, '2026-11-30 14:00:00', '2026-11-30 14:03:00', 600),  
+(3, '2026-11-30 14:00:00', '2026-11-30 14:03:00', 700);
+
+-- =========================================================
+-- SEGUNDA DA APRESENTAÇÃO (07/12/2026): quedas longas
+-- Total: 5h30 (19800s), todas de madrugada/manhã
+-- para já terem terminado quando você apresentar
+-- =========================================================
+INSERT INTO historico_disponibilidade (fk_servidor, inicio_queda, fim_queda, duracao_segundos) VALUES
+(3, '2026-12-07 01:00:00', '2026-12-07 02:30:00', 1000),  
+(1, '2026-12-07 02:00:00', '2026-12-07 04:00:00', 1000),  
+(2, '2026-12-07 03:30:00', '2026-12-07 05:30:00', 1000); 
 
 
 CREATE USER IF NOT EXISTS 'client_java'@'%' IDENTIFIED BY 'Sptech#2026';
@@ -722,7 +722,7 @@ SELECT * FROM vw_baseline;
 SELECT * FROM vw_situacao_atual;
 
 
---insere dados de uma semana atrás 
+-- insere dados de uma semana atrás 
 SET SESSION cte_max_recursion_depth = 10000;
 
 INSERT INTO leitura
