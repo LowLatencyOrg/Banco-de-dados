@@ -720,51 +720,32 @@ WHERE u.rn = 1;
 
 SELECT * FROM vw_baseline;
 SELECT * FROM vw_situacao_atual;
- 
+
+
+--insere dados de uma semana atrás 
 SET SESSION cte_max_recursion_depth = 10000;
 
 INSERT INTO leitura
     (fk_servidor, fk_componente, fk_metrica, valor, fk_unidade_medida, dia_hora, fk_alerta)
 WITH RECURSIVE tempo (n) AS (
-    SELECT 0
-    UNION ALL
-    SELECT n + 1 FROM tempo WHERE n < 3599
+    SELECT 0 UNION ALL SELECT n + 1 FROM tempo WHERE n < 3359
 ),
 metricas (fk_componente, fk_metrica, padrao, variacao, fk_unidade) AS (
-    SELECT 1, 1, 30, 8, 1 UNION ALL   -- CPU
-    SELECT 2, 1, 60, 4, 1 UNION ALL   -- RAM
-    SELECT 2, 4,  5, 1, 1 UNION ALL   -- Swap
-    SELECT 3, 5, 10, 5, 3             -- IOPS
-),
-base AS (
-    SELECT s.id_servidor, m.fk_componente, m.fk_metrica, m.variacao, m.fk_unidade,
-        COALESCE((
-            SELECT AVG(l.valor) FROM leitura l
-            WHERE l.fk_servidor = s.id_servidor
-              AND l.fk_componente = m.fk_componente
-              AND l.fk_metrica = m.fk_metrica
-              AND l.dia_hora >= NOW() - INTERVAL 1 HOUR
-        ), m.padrao) AS media
-		FROM servidor s
-			INNER JOIN servidor_componente sc
-				ON sc.fk_servidor = s.id_servidor
-			INNER JOIN metricas m
-				ON m.fk_componente = sc.fk_componente
-			INNER JOIN componente_metrica cm
-				ON cm.fk_componente = m.fk_componente
-					AND cm.fk_metrica = m.fk_metrica
-		WHERE s.fk_status = 1
+    SELECT 1, 1, 30, 8, 1 UNION ALL
+    SELECT 2, 1, 60, 4, 1 UNION ALL
+    SELECT 2, 4,  5, 1, 1 UNION ALL
+    SELECT 3, 5, 10, 5, 3
 )
-SELECT b.id_servidor, b.fk_componente, b.fk_metrica,
-    ROUND(LEAST(IF(b.fk_unidade = 1, 100, 999999),
-          GREATEST(0, b.media + (RAND() - 0.5) * 2 * b.variacao)), 2),
-    b.fk_unidade,
-    NOW() - INTERVAL 15 MINUTE - INTERVAL (t.n * 6) SECOND,
+SELECT s.id_servidor, m.fk_componente, m.fk_metrica,
+    ROUND(LEAST(IF(m.fk_unidade = 1, 100, 999999),
+          GREATEST(0, m.padrao + (RAND() - 0.5) * 2 * m.variacao)), 2),
+    m.fk_unidade,
+    NOW() - INTERVAL 1 DAY - INTERVAL (t.n * 3) MINUTE,
     1
-FROM base b
-CROSS JOIN tempo t;
-
-
+FROM servidor s
+CROSS JOIN metricas m
+CROSS JOIN tempo t
+WHERE s.hostname IN ('matching-engine-01', 'market-data-01');
 
 -- select para vizualizar a disponibilidade dos servidores 
 SELECT *
